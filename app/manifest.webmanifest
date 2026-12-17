@@ -1,0 +1,13 @@
+{
+  "name": "Levantamiento de predios",
+  "short_name": "Predios",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2efe9",
+  "theme_color": "#f2efe9",
+  "lang": "es",
+  "icons": [
+    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

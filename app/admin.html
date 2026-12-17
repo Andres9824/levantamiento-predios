@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel del levantamiento</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="admin">
+    <header class="admin-cab">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></div>
+      <div class="titulo"><b>Levantamiento de predios</b><span>Panel del administrador</span></div>
+      <span class="actualizado" id="actualizado"></span>
+      <div class="conexion" id="conexion"><i></i><span>Conectando…</span></div>
+      <a class="boton principal chico" id="btn-levantar" href="./" title="Abre el formulario de campo para levantar predios como encuestador">Levantar predios <svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </header>
+
+    <section class="kpis" aria-label="Resumen">
+      <div class="kpi destacado">
+        <div class="etiqueta">Predios levantados</div>
+        <div class="valor"><span id="n-hechos">0</span><small id="n-resumen"></small></div>
+        <div class="progreso" role="progressbar" aria-label="Avance del levantamiento" aria-valuemin="0" aria-valuemax="100"><div id="barra-avance"></div></div>
+      </div>
+      <div class="kpi">
+        <div class="etiqueta"><i class="punto-vivo" aria-hidden="true"></i>En campo ahora</div>
+        <div class="valor"><span id="kpi-conectados">0</span><small id="kpi-enc"></small></div>
+        <div class="detalle">con señal en el último minuto</div>
+      </div>
+      <div class="kpi">
+        <div class="etiqueta">Última hora</div>
+        <div class="valor"><span id="kpi-hora">0</span><small>predios</small></div>
+        <div class="detalle" id="kpi-hora-det"></div>
+      </div>
+      <div class="kpi">
+        <div class="etiqueta">Fotos</div>
+        <div class="valor"><span id="kpi-fotos">0</span></div>
+        <div class="detalle" id="kpi-fotos-det"></div>
+      </div>
+    </section>
+
+    <div class="admin-cuerpo">
+      <aside>
+        <nav class="pestanas" role="tablist">
+          <button type="button" role="tab" data-pestana="avance" aria-selected="true">Resumen</button>
+          <button type="button" role="tab" data-pestana="equipo" aria-selected="false">Equipo<span class="chip" id="chip-conectados" hidden></span></button>
+          <button type="button" role="tab" data-pestana="actividad" aria-selected="false">Actividad</button>
+          <button type="button" role="tab" data-pestana="descargas" aria-selected="false">Datos</button>
+        </nav>
+
+        <div class="contenido">
+          <!-- ===== Resumen ===== -->
+          <div data-panel="avance">
+            <section>
+              <div class="buscar-admin">
+                <input id="buscar-texto" type="search" placeholder="Buscar predio por clave catastral o gid" aria-label="Buscar predio" autocomplete="off">
+              </div>
+              <ul class="resultados" id="buscar-resultados" style="margin-top:0"></ul>
+            </section>
+            <section>
+              <h2>Ritmo del día <span id="ritmo-total"></span></h2>
+              <div class="ritmo" id="ritmo" aria-label="Predios levantados por hora"></div>
+            </section>
+            <section><h2>Estado del lote</h2><ul class="barras" id="barras-estado"></ul></section>
+            <section><h2>Uso del suelo</h2><ul class="barras" id="barras-uso"></ul></section>
+            <section id="sec-equip"><h2>Tipo de equipamiento</h2><ul class="barras" id="barras-tipo_equip"></ul></section>
+            <section><h2>Avance por zona</h2><ul class="barras" id="barras-zona"></ul></section>
+          </div>
+
+          <!-- ===== Equipo ===== -->
+          <div data-panel="equipo" hidden>
+            <section>
+              <h2>Enlace para los encuestadores</h2>
+              <div class="enlace">
+                <p>Comparta esta dirección con los encuestadores. Al abrirla ingresan su nombre y apellido; no se requiere contraseña.</p>
+                <code id="enlace-campo"></code>
+                <button class="boton chico" id="btn-copiar" type="button">Copiar enlace</button>
+                <div class="nota" id="enlace-local" hidden>Esta es la dirección de prueba en esta computadora. La de campo es la de Cloudflare (…pages.dev): abra este panel desde esa dirección para ver el enlace correcto.</div>
+              </div>
+            </section>
+            <section>
+              <h2>Encuestadores <span id="resumen-equipo"></span></h2>
+              <ul class="lista-enc" id="lista-enc"></ul>
+              <p class="vacio" id="sin-encuestadores" style="margin-top:10px">Aún no hay encuestadores registrados. Cada encuestador aparece al ingresar su nombre.</p>
+              <p class="vacio" style="margin-top:12px">Desactivar impide el ingreso de ese encuestador y conserva sus registros. Renombrar corrige un nombre mal escrito.</p>
+            </section>
+          </div>
+
+          <!-- ===== Actividad ===== -->
+          <div data-panel="actividad" hidden>
+            <section>
+              <h2>Últimos envíos</h2>
+              <ul class="actividad" id="actividad"></ul>
+              <p class="vacio" id="sin-actividad">Los registros aparecerán aquí a medida que se envíen.</p>
+            </section>
+          </div>
+
+          <!-- ===== Datos ===== -->
+          <div data-panel="descargas" hidden>
+            <section>
+              <h2>Los datos están en Google</h2>
+              <div class="descargas">
+                <a class="descarga" id="link-hoja" href="#" target="_blank" rel="noopener"><span class="ext">HOJA</span><span><b>Hoja de Google (en vivo)</b><span>Pestaña «envios»: una fila por cada envío, corrección y borrado. Pestaña «encuestadores».</span></span></a>
+                <a class="descarga" id="link-fotos" href="#" target="_blank" rel="noopener"><span class="ext">JPG</span><span><b>Carpeta de fotos en Drive</b><span>Cada nombre empieza con el gid del predio. Las miniaturas se muestran si en este navegador está abierta la cuenta de Google propietaria.</span></span></a>
+              </div>
+            </section>
+            <section>
+              <h2>Shapefile, GeoJSON y CSV</h2>
+              <div class="respaldo">
+                <p>En la laptop, doble clic en <b>Exportar_Resultados.bat</b> (carpeta levantamiento_predios_nube). Descarga todo de Google y crea, en la carpeta <b>resultados</b>:</p>
+                <ul class="lista-simple">
+                  <li>Shapefile (.zip) de predios y de puntos GPS, en UTM 17S como la capa original</li>
+                  <li>GeoJSON y CSV con todos los campos de auditoría</li>
+                  <li>Historial de envíos (CSV)</li>
+                </ul>
+              </div>
+            </section>
+            <section>
+              <h2>Respaldo</h2>
+              <p class="vacio" style="margin-bottom:10px">La hoja de Google ya es el respaldo en línea. Este botón descarga además una copia completa a esta computadora (sirve también para exportar sin conexión).</p>
+              <button class="boton chico" id="btn-respaldo" type="button">Descargar respaldo completo (.json)</button>
+            </section>
+            <section>
+              <h2>Dejar en cero</h2>
+              <p class="vacio" style="margin-bottom:10px">Elimina los registros de prueba antes del levantamiento. Los datos anteriores no se pierden: quedan archivados en la hoja de Google con la fecha.</p>
+              <button class="boton chico peligro" id="btn-reiniciar" type="button">Reiniciar el levantamiento…</button>
+            </section>
+          </div>
+        </div>
+      </aside>
+
+      <div class="zona-mapa">
+        <div id="mapa"></div>
+        <div class="filtro-mapa">
+          <div class="segmentos" role="group" aria-label="Colorear el mapa por">
+            <button type="button" data-modo="estado" aria-pressed="true">Estado</button>
+            <button type="button" data-modo="uso" aria-pressed="false">Uso del suelo</button>
+          </div>
+          <select id="filtro-enc" aria-label="Mostrar los predios de">
+            <option value="">Todos los encuestadores</option>
+          </select>
+          <button class="boton-puntos" id="btn-puntos" type="button" aria-pressed="false" title="Muestra dónde estaba el celular al guardar cada predio y al tomar cada foto"><i aria-hidden="true"></i>Puntos GPS</button>
+          <div class="leyenda-puntos" id="leyenda-puntos" hidden>
+            <span><i class="pt guardar"></i>Al guardar</span>
+            <span><i class="pt foto"></i>Foto</span>
+            <span><i class="pt lejos"></i>A más de 30 m del predio</span>
+            <small id="resumen-puntos"></small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="acceso" id="acceso" hidden>
+    <div class="acceso-portada">
+      <div class="marca-fila"><i aria-hidden="true"></i>Levantamiento de predios</div>
+      <div class="ceja">Acceso restringido</div>
+      <h1>Panel de seguimiento</h1>
+      <p>Avance del levantamiento, encuestadores y exportación de datos.</p>
+    </div>
+    <form class="acceso-caja" id="form-acceso" novalidate>
+      <h2>Administrador</h2>
+      <p>Ingrese la clave del administrador (definida en CLAVE_ADMIN, en Code.gs).</p>
+      <label class="campo"><span>Clave del administrador</span><input id="acc-clave" type="password" autocomplete="current-password" required></label>
+      <div class="error" id="acc-error" role="alert"></div>
+      <button class="boton principal" type="submit">Entrar <svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+  </div>
+
+  <div class="aviso" id="aviso" role="status"></div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script src="catalogo.js"></script>
+  <script src="comun.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

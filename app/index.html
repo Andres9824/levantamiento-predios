@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#f2efe9">
+  <title>Levantamiento de predios</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+</head>
+<body class="pagina-encuestador">
+  <div class="campo-app">
+    <header class="appbar">
+      <button class="avatar-btn" id="btn-menu" type="button" aria-label="Abrir menú" aria-expanded="false">
+        <span class="avatar" id="mi-avatar" aria-hidden="true"></span>
+      </button>
+      <div class="appbar-titulo">
+        <b id="mi-nombre"></b>
+        <span id="resumen">Cargando…</span>
+      </div>
+      <button class="conexion" id="conexion" type="button" title="Estado de los envíos"><i></i><span>Conectando…</span></button>
+      <button class="boton-icono" id="btn-buscar" type="button" aria-label="Buscar predio por clave catastral">
+        <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <div class="progreso" role="progressbar" aria-label="Avance del levantamiento" aria-valuemin="0" aria-valuemax="100"><div id="barra-avance"></div></div>
+    </header>
+
+    <div class="zona-mapa">
+      <div id="mapa"></div>
+
+      <div class="buscador" id="buscador" hidden>
+        <div class="buscador-fila">
+          <input class="texto" id="buscar-texto" type="search" inputmode="numeric" placeholder="Clave catastral o gid" aria-label="Clave catastral o gid" autocomplete="off">
+          <button class="boton chico" id="buscar-cerrar" type="button">Cerrar</button>
+        </div>
+        <ul class="resultados" id="buscar-resultados"></ul>
+      </div>
+
+      <button class="chip-mapa" id="btn-leyenda" type="button" aria-expanded="false" aria-controls="panel-leyenda">
+        <span class="mini-leyenda" id="mini-leyenda" aria-hidden="true"></span>
+        <span id="txt-modo">Estado</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="panel-leyenda" id="panel-leyenda" hidden>
+        <div class="segmentos" role="group" aria-label="Colorear el mapa por">
+          <button type="button" data-modo="estado" aria-pressed="true">Estado</button>
+          <button type="button" data-modo="uso" aria-pressed="false">Uso del suelo</button>
+        </div>
+        <ul id="lista-leyenda"></ul>
+        <div class="separa">
+          <label class="interruptor">Mostrar solo mis registros <input type="checkbox" id="solo-mios"></label>
+          <p class="nota-chica">Los predios registrados por otros encuestadores se muestran atenuados y no pueden modificarse.</p>
+        </div>
+      </div>
+
+      <div class="gps-nota" id="gps-nota" hidden></div>
+
+      <div class="dock">
+        <button class="fab-siguiente" id="btn-siguiente" type="button">
+          Siguiente lote
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <div class="gps-grupo">
+          <span class="precision-gps" id="gps-prec" hidden></span>
+          <button class="fab-gps" id="btn-gps" type="button" aria-label="Ir a mi ubicación">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <section class="hoja" id="hoja" aria-label="Formulario del predio" aria-hidden="true">
+        <div class="hoja-cab">
+          <div class="info">
+            <span class="estado-chip" id="hoja-chip">Sin levantar</span>
+            <div class="clave" id="hoja-clave"></div>
+            <div class="sobre" id="hoja-sobre"></div>
+          </div>
+          <button class="cerrar" id="hoja-cerrar" type="button" aria-label="Cerrar">×</button>
+        </div>
+        <form class="hoja-form" id="formulario" novalidate>
+          <div class="hoja-cuerpo">
+            <div class="nota" id="hoja-previa" hidden></div>
+            <div class="nota gris" id="hoja-lejos" hidden></div>
+
+            <fieldset class="pregunta">
+              <legend><span class="num">1</span>Estado del lote</legend>
+              <div class="opciones" id="op-estado"></div>
+            </fieldset>
+
+            <fieldset class="pregunta" id="preg-uso">
+              <legend><span class="num">2</span>Uso del suelo</legend>
+              <div class="opciones" id="op-uso"></div>
+              <div class="subpregunta" id="bloque-equip" hidden>
+                <div class="titulo" id="titulo-equip">Tipo de equipamiento</div>
+                <div class="opciones" id="op-tipo_equip" role="radiogroup" aria-labelledby="titulo-equip"></div>
+              </div>
+              <input class="texto" id="uso-otro" type="text" maxlength="120" placeholder="Especifique el uso" aria-label="Otro uso del suelo" autocomplete="off" hidden>
+            </fieldset>
+
+            <fieldset class="pregunta" id="preg-observ">
+              <legend><span class="num">3</span>Observaciones <small>opcional</small></legend>
+              <textarea class="area-texto" id="observ" rows="2" maxlength="500" aria-label="Observaciones" placeholder="Observaciones sobre el predio"></textarea>
+              <div class="contador" id="observ-contador"></div>
+            </fieldset>
+
+            <fieldset class="pregunta" id="preg-fotos">
+              <legend><span class="num">4</span>Fotos <small>opcional · hasta 3</small></legend>
+              <div class="nota gris" id="fotos-previas" hidden></div>
+              <div class="fotos" id="fotos"></div>
+              <label class="boton tomar-foto" id="btn-foto">
+                <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                Tomar fotografía
+                <input id="input-foto" type="file" accept="image/*" capture="environment" hidden>
+              </label>
+            </fieldset>
+          </div>
+          <div class="hoja-pie">
+            <div class="falta" id="falta" aria-live="polite"></div>
+            <button class="boton principal" id="btn-guardar" type="submit" disabled>Guardar</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <!-- menú lateral -->
+  <div class="velo" id="velo" hidden></div>
+  <aside class="cajon" id="menu" aria-label="Menú" hidden>
+    <div class="cajon-cab">
+      <span class="avatar grande" id="menu-avatar"></span>
+      <div><b id="menu-nombre"></b><span>Encuestador/a</span></div>
+    </div>
+    <div class="cajon-seccion">
+      <h3>Avance del encuestador</h3>
+      <div class="cifras">
+        <div><b id="st-mios">0</b><span>predios</span></div>
+        <div><b id="st-fotos">0</b><span>fotografías</span></div>
+        <div><b id="st-pend">0</b><span>pendientes</span></div>
+      </div>
+    </div>
+    <div class="cajon-seccion">
+      <h3>Instrucciones</h3>
+      <ul class="consejos">
+        <li><span class="ic">1</span><span>Recorra las vías marcadas en <b>amarillo</b> en el mapa.</span></li>
+        <li><span class="ic">2</span><span>Pulse <b>Siguiente lote</b> para abrir el predio pendiente más cercano, o seleccione un predio en el mapa.</span></li>
+        <li><span class="ic">3</span><span>Registre el estado y el uso del suelo, adjunte fotografías si corresponde y pulse <b>Guardar</b>. Si no puede ver ni acceder al predio, marque <b>Predio inaccesible</b>.</span></li>
+        <li><span class="ic">4</span><span><b>Sin conexión</b>, los registros se almacenan en el dispositivo y se envían automáticamente. No borre los datos del navegador.</span></li>
+        <li><span class="ic">5</span><span>Cada predio solo puede ser modificado por el encuestador que lo registró.</span></li>
+      </ul>
+    </div>
+    <div class="cajon-pie">
+      <a class="boton" id="btn-panel" href="admin" hidden>Panel del administrador</a>
+      <button class="boton" id="btn-salir" type="button">Cambiar de encuestador</button>
+      <div class="version" id="version-app"></div>
+    </div>
+  </aside>
+
+  <!-- entrada -->
+  <div class="acceso" id="acceso" hidden>
+    <div class="acceso-portada">
+      <div class="marca-fila"><i aria-hidden="true"></i>Levantamiento de predios</div>
+      <div class="ceja">Formulario de campo</div>
+      <h1>Registro de predios</h1>
+      <p>Estado del lote y uso del suelo, con ubicación GPS y registro fotográfico.</p>
+    </div>
+    <form class="acceso-caja" id="form-acceso" novalidate>
+      <h2>Identificación del encuestador</h2>
+      <p>Ingrese su nombre y apellido.</p>
+      <label class="campo">
+        <span>Nombre y apellido</span>
+        <input id="acc-nombre" class="nombre-mayus" type="text" maxlength="80" autocomplete="name" autocapitalize="characters" spellcheck="false" placeholder="EJ.: MARÍA PÉREZ" required>
+      </label>
+      <div class="error" id="acc-error" role="alert"></div>
+      <button class="boton principal" id="acc-entrar" type="submit" disabled>Ingresar <svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </form>
+    <div class="acceso-pie">
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>El acceso no requiere contraseña.</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Sin conexión, los registros se guardan en el dispositivo y se envían automáticamente al recuperarla.</span></div>
+      <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Autorice el acceso a la ubicación y a la cámara cuando el dispositivo lo solicite.</span></div>
+    </div>
+  </div>
+
+  <div class="aviso" id="aviso" role="status"></div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script src="catalogo.js"></script>
+  <script src="comun.js"></script>
+  <script src="encuestador.js"></script>
+</body>
+</html>

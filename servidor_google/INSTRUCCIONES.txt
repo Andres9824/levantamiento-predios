@@ -1,0 +1,3 @@
+Las instrucciones completas están en ..\README.md (Paso 1).
+
+Resumen: hoja nueva en Google Sheets > Extensiones > Apps Script > pegar Code.gs > ejecutar "autorizar" > Implementar > Nueva implementación > Aplicación web (Ejecutar como: Yo; Acceso: Cualquier usuario) > copiar la URL /exec en app\config.js.
